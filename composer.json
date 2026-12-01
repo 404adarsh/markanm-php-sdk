@@ -1,11 +1,11 @@
 {
   "name": "markanm/bot",
-  "description": "Official PHP SDK for MisChat Bot Platform",
+  "description": "Official PHP SDK for MarkanM Chat Bot Platform",
   "type": "library",
   "license": "MIT",
   "authors": [
     {
-      "name": "MisChat Developer Team",
+      "name": "MarkanM Developer Team",
       "email": "developers@markanm.com"
     }
   ],

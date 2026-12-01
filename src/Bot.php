@@ -167,7 +167,7 @@ final class Bot
         $this->running = true;
         while ($this->running) {
             try { $this->pollOnce(); }
-            catch (\Throwable $error) { if ($onError) $onError($error); else error_log('MisChat polling error: ' . $error->getMessage()); }
+            catch (\Throwable $error) { if ($onError) $onError($error); else error_log('MarkanM polling error: ' . $error->getMessage()); }
             if ($this->running) usleep($intervalMs * 1000);
         }
     }
@@ -198,9 +198,9 @@ final class AI
     private array $history = [];
     public function __construct(private readonly string $apiKey, private readonly string $model = 'gpt-4o-mini', private readonly string $baseUrl = 'https://api.openai.com/v1', private readonly int $timeout = 15)
     { if ($apiKey === '') throw new MarkanMException('AI API key is required'); }
-    public function generate(string $prompt, string $systemPrompt = 'You are a helpful MisChat bot assistant.'): string
+    public function generate(string $prompt, string $systemPrompt = 'You are a helpful MarkanM bot assistant.'): string
     { return $this->complete([['role'=>'system','content'=>$systemPrompt], ['role'=>'user','content'=>$prompt]]); }
-    public function chat(string $message, string $systemPrompt = 'You are a helpful MisChat bot assistant.'): string
+    public function chat(string $message, string $systemPrompt = 'You are a helpful MarkanM bot assistant.'): string
     {
         $answer = $this->complete(array_merge([['role'=>'system','content'=>$systemPrompt]], $this->history, [['role'=>'user','content'=>$message]]));
         $this->history[] = ['role'=>'user','content'=>$message]; $this->history[] = ['role'=>'assistant','content'=>$answer]; return $answer;
