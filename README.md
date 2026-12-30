@@ -131,7 +131,7 @@ php bot.php
 
 ## Commands and events
 
-Register a command with `command(string $name, callable $handler)`. A leading slash is optional; command names are normalized to lowercase.
+Register a command with `command(string $name, callable $handler, ?string $description = null)`. A leading slash is optional; command names are normalized to lowercase. Polling startup publishes registered commands and descriptions by default; command names must contain 1-32 lowercase letters, numbers, or underscores, and each bot can publish up to 100 commands. If omitted, a readable description is generated from the command name. Use `new Bot($token, syncCommandsOnStart: false)` to opt out. You can also call `setMyCommands()`, `getMyCommands()`, `deleteMyCommands()`, or `syncMyCommands()` directly. Synchronization updates SDK-managed visible commands only, preserving creator-managed and hidden entries.
 
 ```php
 $bot->command('echo', function ($ctx): void {

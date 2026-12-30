@@ -93,6 +93,7 @@ final class Client
     }
     public function get(string $path): array { return $this->request('GET', $path); }
     public function post(string $path, array $body = []): array { return $this->request('POST', $path, $body); }
+    public function delete(string $path, array $body = []): array { return $this->request('DELETE', $path, $body); }
 }
 
 final class CommandContext
@@ -126,13 +127,63 @@ final class Bot
 {
     private Client $client;
     private array $commands = [];
+    private array $commandDescriptions = [];
     private array $listeners = [];
     private bool $running = false;
-    public function __construct(string $token, private readonly ?string $webhookSecret = null, string $baseUrl = 'https://chat.markanm.com/api/bot/v1', int $timeout = 10)
+    public function __construct(
+        string $token,
+        private readonly ?string $webhookSecret = null,
+        string $baseUrl = 'https://chat.markanm.com/api/bot/v1',
+        int $timeout = 10,
+        private readonly bool $syncCommandsOnStart = true
+    )
     { $this->client = new Client($token, $baseUrl, $timeout); }
-    public function command(string $name, callable $handler): self { $this->commands[strtolower(ltrim(trim($name), '/'))] = $handler; return $this; }
+    public function command(string $name, callable $handler, ?string $description = null): self
+    {
+        $command = strtolower(ltrim(trim($name), '/'));
+        $this->commands[$command] = $handler;
+        $description = trim((string)$description);
+        $this->commandDescriptions[$command] = $description !== ''
+            ? $description
+            : ucfirst(str_replace('_', ' ', $command));
+        return $this;
+    }
     public function on(string $type, callable $handler): self { $this->listeners[$type][] = $handler; return $this; }
     public function getMe(): array { return $this->client->get('/me'); }
+    public function setMyCommands(?array $commands = null): array
+    {
+        if ($commands === null) {
+            $commands = [];
+            foreach (array_keys($this->commands) as $command) {
+                $commands[] = ['command' => $command, 'description' => $this->commandDescriptions[$command]];
+            }
+        }
+        return $this->client->post('/commands', ['commands' => $commands]);
+    }
+    public function getMyCommands(): array
+    {
+        $response = $this->client->get('/commands');
+        if (!isset($response['commands']) || !is_array($response['commands'])) {
+            throw new MarkanMException('Command catalog response did not include a commands list.');
+        }
+        return $response['commands'];
+    }
+    public function deleteMyCommands(array $commands = []): array
+    {
+        return $this->client->delete('/commands', ['commands' => $commands]);
+    }
+    public function syncMyCommands(): array
+    {
+        if (count($this->commands) > 100) {
+            throw new MarkanMException('A bot can publish no more than 100 commands.');
+        }
+        foreach (array_keys($this->commands) as $command) {
+            if (!preg_match('/^[a-z0-9_]{1,32}$/', $command)) {
+                throw new MarkanMException("Invalid bot command name: {$command}");
+            }
+        }
+        return $this->setMyCommands();
+    }
     public function sendMessage(string|int $roomId, string|array $text, ?array $card = null): array
     {
         $body = is_array($text) ? $text : ['text' => $text];
@@ -164,6 +215,7 @@ final class Bot
     public function runPolling(int $intervalMs = 2000, ?callable $onError = null): void
     {
         if ($intervalMs < 1) throw new MarkanMException('Polling interval must be greater than zero');
+        if ($this->syncCommandsOnStart && $this->commands) $this->syncMyCommands();
         $this->running = true;
         while ($this->running) {
             try { $this->pollOnce(); }
